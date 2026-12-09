@@ -40,7 +40,7 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "resources": [],
+    "resources": ["binaries/*.dll"],
     "externalBin": ["binaries/ffmpeg"],
     "copyright": "Copyright (c) 2026 Sushanka",
     "category": "Utility",

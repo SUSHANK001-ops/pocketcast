@@ -37,15 +37,20 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $url = "https://github.com/GyanD/codexffmpeg/releases/download/2024-06-17-git-5decc4a02a/ffmpeg-2024-06-17-git-5decc4a02a-full_build-shared.7z"
           New-Item -ItemType Directory -Force desktop/src-tauri/binaries | Out-Null
-          # Note: pin an LGPL shared build. Fallback to a known mirror if needed.
-          curl -L $url -o ffmpeg.7z
-          7z x ffmpeg.7z -offmpeg_extract
+          # Resolve the latest BtbN LGPL *shared* win64 build via the API (hash changes per build).
+          $rel = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest" -Headers @{ "User-Agent" = "pc" }
+          $asset = $rel.assets | Where-Object { $_.name -match "win64-lgpl-shared" -and $_.name -match "\.zip$" -and $_.name -notmatch "shared-\d" } | Select-Object -First 1
+          if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -match "win64-lgpl-shared.*\.zip$" } | Select-Object -First 1 }
+          Write-Host "Downloading $($asset.name)"
+          curl.exe -L $asset.browser_download_url -o ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_extract -Force
+          $extract = "desktop/src-tauri/binaries"
+          # Copy ffmpeg.exe (+ the shared DLLs it needs) next to the sidecar.
           $bin = Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg_extract | Select-Object -First 1
-          # Tauri external bin needs the target-triple suffix.
-          Copy-Item $bin.FullName "desktop/src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
-        continue-on-error: true
+          Copy-Item $bin.FullName "$extract/ffmpeg-x86_64-pc-windows-msvc.exe"
+          Get-ChildItem (Split-Path $bin.FullName) -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $extract }
+          if (-not (Test-Path "$extract/ffmpeg-x86_64-pc-windows-msvc.exe")) { throw "ffmpeg sidecar missing" }
 
       - name: Generate icons
         shell: pwsh

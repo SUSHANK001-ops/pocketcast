@@ -26,6 +26,21 @@ jobs:
         working-directory: assets/icon
         run: npm i && node rasterize.mjs
         continue-on-error: true
+      - name: Fetch FFmpeg sidecar (LGPL shared build)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force desktop/src-tauri/binaries | Out-Null
+          $rel = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest" -Headers @{ "User-Agent" = "pc" }
+          $asset = $rel.assets | Where-Object { $_.name -match "win64-lgpl-shared" -and $_.name -match "\.zip$" -and $_.name -notmatch "shared-\d" } | Select-Object -First 1
+          if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -match "win64-lgpl-shared.*\.zip$" } | Select-Object -First 1 }
+          curl.exe -L $asset.browser_download_url -o ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_extract -Force
+          $extract = "desktop/src-tauri/binaries"
+          $bin = Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg_extract | Select-Object -First 1
+          Copy-Item $bin.FullName "$extract/ffmpeg-x86_64-pc-windows-msvc.exe"
+          Get-ChildItem (Split-Path $bin.FullName) -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $extract }
+          if (-not (Test-Path "$extract/ffmpeg-x86_64-pc-windows-msvc.exe")) { throw "ffmpeg sidecar missing" }
       - name: Build
         working-directory: desktop
         run: cargo tauri build
@@ -53,6 +68,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
       - uses: gradle/actions/setup-gradle@v3
       - name: Decode keystore (if present)
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
