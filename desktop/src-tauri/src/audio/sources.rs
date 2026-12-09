@@ -28,7 +28,8 @@ mod windows_impl {
 
     pub fn list() -> Vec<AudioSourceInfo> {
         let mut out = Vec::new();
-        if wasapi::initialize_mta().is_err() {
+        // initialize_mta returns an HRESULT; a failing HRESULT has a negative code.
+        if wasapi::initialize_mta().ok().is_err() {
             return out;
         }
         for (dir, kind) in [

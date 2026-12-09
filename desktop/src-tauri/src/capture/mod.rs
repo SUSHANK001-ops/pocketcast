@@ -31,15 +31,13 @@ pub fn list_sources() -> Vec<CaptureSource> {
 mod windows_impl {
     use super::CaptureSource;
     use std::cell::RefCell;
-    use windows::core::BOOL;
-    use windows::Win32::Foundation::{LPARAM, RECT};
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
     use windows::Win32::Graphics::Gdi::{
         EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetWindowRect, GetWindowTextW, IsWindowVisible,
     };
-    use windows::Win32::Foundation::HWND;
 
     thread_local! {
         static MONITORS: RefCell<Vec<CaptureSource>> = RefCell::new(Vec::new());

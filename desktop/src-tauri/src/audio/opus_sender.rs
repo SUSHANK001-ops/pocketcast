@@ -68,7 +68,7 @@ pub fn start_streaming(
         let track_id = idx as u8;
         let stream = Arc::clone(&stream);
         let handle = std::thread::spawn(move || {
-            if wasapi::initialize_mta().is_err() {
+            if wasapi::initialize_mta().ok().is_err() {
                 return;
             }
             // 48 kHz mono Opus at 64 kbps per track (low bitrate per spec).
