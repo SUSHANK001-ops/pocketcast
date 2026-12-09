@@ -4,6 +4,7 @@
 
 pub mod opus_sender;
 pub mod sources;
+pub mod sync;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
