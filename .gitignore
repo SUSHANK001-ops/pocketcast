@@ -1,0 +1,40 @@
+# Rust / Tauri
+/desktop/src-tauri/target/
+target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# Node
+node_modules/
+/desktop/dist/
+/desktop/.svelte-kit/
+*.tsbuildinfo
+
+# Android / Gradle
+.gradle/
+/android/build/
+/android/app/build/
+/android/.cxx/
+local.properties
+*.iml
+.idea/
+
+# Secrets & signing material — NEVER COMMIT
+*.pfx
+*.p12
+*.keystore
+*.jks
+*.pem
+*.key
+key.properties
+signing.properties
+*.base64
+
+# FFmpeg binaries (fetched at build time)
+/desktop/src-tauri/binaries/ffmpeg*
+/assets/ffmpeg/
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
