@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pocketcast.sushanka.dev/schemas/control.schema.json",
+  "title": "ControlMessage",
+  "type": "object",
+  "required": ["v", "type"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "type": {
+      "type": "string",
+      "enum": ["hello","welcome","error","ping","pong","source.list","settings.update","scene.list","scene.update","scene.switch","stats"]
+    },
+    "id": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "hello" } } },
+      "then": {
+        "required": ["token", "role"],
+        "properties": {
+          "token": { "type": "string", "minLength": 8 },
+          "role": { "type": "string", "enum": ["desktop", "phone"] },
+          "app": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "welcome" } } },
+      "then": {
+        "required": ["sessionId", "ports"],
+        "properties": {
+          "sessionId": { "type": "string" },
+          "ports": {
+            "type": "object",
+            "required": ["video", "audio"],
+            "properties": {
+              "video": { "type": "integer" },
+              "audio": { "type": "integer" }
+            }
+          },
+          "serverVersion": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "error" } } },
+      "then": {
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string", "enum": ["auth", "version", "busy", "internal", "badrequest"] },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "settings.update" } } },
+      "then": {
+        "properties": {
+          "resolution": { "type": "string", "enum": ["720p", "1080p", "1440p"] },
+          "fps": { "type": "integer", "enum": [30, 60] },
+          "bitrate": { "type": "integer", "minimum": 500, "maximum": 50000 },
+          "encoder": { "type": "string", "enum": ["h264_nvenc","h264_amf","h264_qsv","libx264"] },
+          "avOffsetMs": { "type": "integer", "minimum": -500, "maximum": 500 },
+          "mode": { "type": "string", "enum": ["relay", "studio"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "scene.update" } } },
+      "then": {
+        "required": ["scene"],
+        "properties": { "scene": { "$ref": "scene.schema.json" } }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "scene.list" } } },
+      "then": {
+        "required": ["scenes"],
+        "properties": {
+          "scenes": { "type": "array", "items": { "$ref": "scene.schema.json" } },
+          "activeSceneId": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "scene.switch" } } },
+      "then": {
+        "required": ["sceneId"],
+        "properties": { "sceneId": { "type": "string" } }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "stats" } } },
+      "then": {
+        "properties": {
+          "connType": { "type": "string", "enum": ["usb", "wifi"] },
+          "latencyMs": { "type": "number" },
+          "bitrateKbps": { "type": "number" },
+          "packetLossPct": { "type": "number" },
+          "fps": { "type": "number" },
+          "thermal": { "type": "string" },
+          "batteryPct": { "type": "number" },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "state"],
+              "properties": {
+                "name": { "type": "string" },
+                "state": { "type": "string", "enum": ["idle","connecting","connected","error","retrying"] },
+                "bitrateKbps": { "type": "number" },
+                "droppedFrames": { "type": "integer" }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

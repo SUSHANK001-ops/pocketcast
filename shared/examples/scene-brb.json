@@ -1,0 +1,25 @@
+{
+  "id": "scene-brb",
+  "name": "Be Right Back",
+  "version": 1,
+  "sources": [
+    {
+      "id": "bg",
+      "kind": "color",
+      "rect": { "x": 0, "y": 0, "w": 1, "h": 1 },
+      "z": 0,
+      "opacity": 1,
+      "visible": true,
+      "props": { "color": "#1A0033" }
+    },
+    {
+      "id": "brb-text",
+      "kind": "text",
+      "rect": { "x": 0.25, "y": 0.42, "w": 0.5, "h": 0.16 },
+      "z": 10,
+      "opacity": 1,
+      "visible": true,
+      "props": { "text": "Be Right Back", "color": "#FFFFFF", "align": "center", "size": 64 }
+    }
+  ]
+}

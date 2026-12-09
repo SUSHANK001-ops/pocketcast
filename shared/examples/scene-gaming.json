@@ -1,0 +1,34 @@
+{
+  "id": "scene-gaming",
+  "name": "Gaming",
+  "version": 1,
+  "sources": [
+    {
+      "id": "game",
+      "kind": "monitor",
+      "rect": { "x": 0, "y": 0, "w": 1, "h": 1 },
+      "z": 0,
+      "opacity": 1,
+      "visible": true,
+      "props": { "label": "Main monitor" }
+    },
+    {
+      "id": "cam",
+      "kind": "camera",
+      "rect": { "x": 0.74, "y": 0.70, "w": 0.24, "h": 0.28 },
+      "z": 10,
+      "opacity": 1,
+      "visible": true,
+      "props": { "facing": "front", "mirror": true }
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "rect": { "x": 0.03, "y": 0.90, "w": 0.4, "h": 0.07 },
+      "z": 20,
+      "opacity": 0.9,
+      "visible": true,
+      "props": { "text": "Sushanka LIVE", "color": "#FFFFFF", "bg": "#4B0082", "size": 28 }
+    }
+  ]
+}

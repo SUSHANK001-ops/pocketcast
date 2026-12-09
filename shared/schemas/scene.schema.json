@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pocketcast.sushanka.dev/schemas/scene.schema.json",
+  "title": "Scene",
+  "type": "object",
+  "required": ["id", "name", "version", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 0 },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "kind", "rect", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["monitor", "window", "camera", "image", "text", "color"]
+        },
+        "rect": { "$ref": "#/$defs/rect" },
+        "crop": { "$ref": "#/$defs/rect" },
+        "z": { "type": "integer" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+        "visible": { "type": "boolean", "default": true },
+        "props": { "type": "object" }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "description": "Normalized 0..1 coordinates relative to the canvas.",
+      "required": ["x", "y", "w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "minimum": 0, "maximum": 1 },
+        "h": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}
