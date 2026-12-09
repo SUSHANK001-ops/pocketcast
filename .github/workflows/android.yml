@@ -36,11 +36,11 @@ jobs:
 
       - name: Compile (cheap check)
         working-directory: android
-        run: ./gradlew compileDebugKotlin --stacktrace
+        run: bash ./gradlew compileDebugKotlin --stacktrace
 
       - name: Unit tests
         working-directory: android
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: bash ./gradlew testDebugUnitTest --stacktrace
 
       - name: Decode release keystore (if present)
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
@@ -55,7 +55,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --stacktrace
+        run: bash ./gradlew assembleRelease bundleRelease --stacktrace
 
       - name: Checksums
         working-directory: android
