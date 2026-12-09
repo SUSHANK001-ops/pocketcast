@@ -40,3 +40,6 @@ signing.properties
 .DS_Store
 Thumbs.db
 *.log
+
+# CI log dumps (local debugging only)
+*-log.txt
