@@ -1,0 +1,93 @@
+name: Desktop (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "shared/**", ".github/workflows/desktop.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Install frontend deps
+        working-directory: desktop
+        run: npm ci
+
+      - name: Fetch FFmpeg sidecar (LGPL shared build)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://github.com/GyanD/codexffmpeg/releases/download/2024-06-17-git-5decc4a02a/ffmpeg-2024-06-17-git-5decc4a02a-full_build-shared.7z"
+          New-Item -ItemType Directory -Force desktop/src-tauri/binaries | Out-Null
+          # Note: pin an LGPL shared build. Fallback to a known mirror if needed.
+          curl -L $url -o ffmpeg.7z
+          7z x ffmpeg.7z -offmpeg_extract
+          $bin = Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg_extract | Select-Object -First 1
+          # Tauri external bin needs the target-triple suffix.
+          Copy-Item $bin.FullName "desktop/src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
+        continue-on-error: true
+
+      - name: Generate icons
+        shell: pwsh
+        working-directory: assets/icon
+        run: |
+          npm i
+          node rasterize.mjs
+          cd ../../desktop
+          cargo tauri icon ../assets/icon/icon-1024.png
+        continue-on-error: true
+
+      - name: Build installer
+        working-directory: desktop
+        run: cargo tauri build
+
+      - name: Sign installer (if secrets present)
+        if: ${{ env.WINDOWS_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          $st = Get-ChildItem "src-tauri/target/release/bundle" -Recurse -Include *.exe,*.msi
+          $signtool = (Get-ChildItem "C:/Program Files (x86)/Windows Kits/10/bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1).FullName
+          foreach ($f in $st) { & $signtool sign /f cert.pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f.FullName }
+          Remove-Item cert.pfx
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $out = "desktop/src-tauri/target/release/bundle"
+          Get-ChildItem $out -Recurse -Include *.exe,*.msi | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            "$h  $($_.Name)" | Out-File -Append -Encoding ascii checksums-desktop.txt
+          }
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketcast-desktop
+          path: |
+            desktop/src-tauri/target/release/bundle/**/*.exe
+            desktop/src-tauri/target/release/bundle/**/*.msi
+            checksums-desktop.txt

@@ -27,6 +27,29 @@ pub fn frame_bytes(track_id: u8, pts_micros: i64, opus: &[u8]) -> Vec<u8> {
     out
 }
 
+#[cfg(test)]
+mod tests {
+    use super::frame_bytes;
+    use byteorder::{BigEndian, ReadBytesExt};
+    use std::io::Read;
+
+    #[test]
+    fn frame_wire_format_matches_protocol() {
+        let opus = [1u8, 2, 3, 4];
+        let bytes = frame_bytes(2, 20_000, &opus);
+        let mut c = std::io::Cursor::new(&bytes);
+        let frame_len = c.read_u32::<BigEndian>().unwrap();
+        assert_eq!(frame_len as usize, bytes.len() - 4);
+        assert_eq!(c.read_u8().unwrap(), 2); // trackId
+        assert_eq!(c.read_u8().unwrap(), 0); // flags
+        assert_eq!(c.read_i64::<BigEndian>().unwrap(), 20_000); // pts micros
+        assert_eq!(c.read_u16::<BigEndian>().unwrap(), 4); // opusLen
+        let mut rest = Vec::new();
+        c.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, opus);
+    }
+}
+
 #[cfg(windows)]
 pub fn start_streaming(
     channels: Vec<MixerChannel>,
