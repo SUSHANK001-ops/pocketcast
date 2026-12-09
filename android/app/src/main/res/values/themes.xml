@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.PocketCast" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+
+    <!-- Splash: themed launch screen using the master icon. -->
+    <style name="Theme.PocketCast.Splash" parent="Theme.PocketCast">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+</resources>

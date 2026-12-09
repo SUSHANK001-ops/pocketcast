@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">PocketCast Studio</string>
+    <string name="tagline">Capture on PC. Stream everywhere from your phone.</string>
+    <string name="pair_title">Pair with your laptop</string>
+    <string name="pair_hint">Scan this QR in PocketCast Studio on your PC, or type the code.</string>
+    <string name="notif_channel">Streaming</string>
+    <string name="notif_title">PocketCast Studio is live</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_start">Start</string>
+</resources>
