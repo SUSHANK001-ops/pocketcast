@@ -62,8 +62,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     init {
         thermalGuard.start { info, rec ->
             _thermal.value = info
-            // Auto-protect: drop to RELAY when the guard recommends it.
+            // Auto-protect: drop to RELAY and reduce encode params when hot.
             if (rec.suggestRelay && _mode.value == StreamMode.STUDIO) _mode.value = StreamMode.RELAY
+            rec.fpsCap?.let { StreamingController.fps = minOf(StreamingController.fps, it) }
+            StreamingController.bitrate = (StreamingController.bitrate * rec.bitrateScale).toInt().coerceAtLeast(1_000_000)
         }
     }
 

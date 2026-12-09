@@ -8,6 +8,7 @@ import com.sushanka.pocketcast.model.StreamMode
 import com.sushanka.pocketcast.net.VideoReceiver
 import com.sushanka.pocketcast.stream.RelayStreamer
 import com.sushanka.pocketcast.stream.RtmpFanout
+import com.sushanka.pocketcast.stream.StudioStreamer
 
 /**
  * Process-wide owner of the active streaming pipeline, started/stopped by the
@@ -23,8 +24,15 @@ object StreamingController {
 
     private var receiver: VideoReceiver? = null
     private var relay: RelayStreamer? = null
+    private var studio: StudioStreamer? = null
     private var fanout: RtmpFanout? = null
     private var destinations: List<Destination> = emptyList()
+
+    // Target encode params for STUDIO; adjusted by the thermal guard.
+    @Volatile var width = 1920
+    @Volatile var height = 1080
+    @Volatile var fps = 60
+    @Volatile var bitrate = 8_000_000
 
     val stateByDest = HashMap<String, DestinationState>()
 
@@ -37,7 +45,9 @@ object StreamingController {
     fun start(context: Context) {
         if (destinations.isEmpty()) destinations = DestinationRepository(context).load()
 
-        val fo = RtmpFanout { destId, state -> stateByDest[destId] = state }
+        val fo = RtmpFanout(
+            onStateChange = { destId, state -> stateByDest[destId] = state },
+        )
         fanout = fo
 
         when (mode) {
@@ -48,11 +58,17 @@ object StreamingController {
                 receiver = VideoReceiver(
                     port = videoPort,
                     onBytes = { data, len -> r.feed(data, len) },
+                    onDisconnected = { /* ReconnectController-driven restart handled by service */ },
                 ).also { it.start() }
             }
             StreamMode.STUDIO -> {
-                // Studio pipeline is attached in Phase 7 (decode -> GL -> encode -> fo).
-                receiver = VideoReceiver(port = videoPort, onBytes = { _, _ -> }).also { it.start() }
+                val s = StudioStreamer(fo, width, height, fps, bitrate)
+                studio = s
+                s.start(destinations)
+                receiver = VideoReceiver(
+                    port = videoPort,
+                    onBytes = { data, len -> s.feed(data, len) },
+                ).also { it.start() }
             }
         }
     }
@@ -60,6 +76,7 @@ object StreamingController {
     fun stop() {
         receiver?.stop(); receiver = null
         relay?.stop(); relay = null
+        studio?.stop(); studio = null
         fanout?.stop(); fanout = null
     }
 }
