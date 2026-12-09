@@ -87,7 +87,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     // Multi-destination RTMP/RTMPS client (pedroSG94 RootEncoder).
-    implementation("com.github.pedroSG94.RootEncoder:library:2.5.7")
+    implementation("com.github.pedroSG94.RootEncoder:library:2.8.2")
 
     // JSON for the control channel.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")

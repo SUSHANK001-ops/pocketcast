@@ -6,7 +6,7 @@ Recorded as decisions are made, per the build mandate (decide, log, continue).
 |---|----------|-----------|
 | 1 | Desktop UI = plain TS + Vite (no Svelte) | Lightest footprint, no framework runtime; keeps the agent small. |
 | 2 | Package id `com.sushanka.pocketcast`, Windows CompanyName `Sushanka` | Matches branding requirement. |
-| 3 | Android multi-dest via RootEncoder `RtmpClient` objects, one per destination | Library exposes per-connection clients; relay fan-out writes same AVCC/AAC frames to each. Pinned `com.github.pedroSG94.RootEncoder:library:2.5.7` (verify/update in CI). |
+| 3 | Android multi-dest via RootEncoder `RtmpClient` objects, one per destination | Library exposes per-connection low-level `RtmpClient`; relay/studio fan-out writes the same AVCC/AAC frames to each. Pinned `com.github.pedroSG94.RootEncoder:library:2.8.2`; verified the 2.8.x API directly (`ConnectChecker`, `setVideoInfo(sps,pps,vps)`, `sendVideo/sendAudio`). |
 | 4 | FFmpeg sidecar, not libav bindings | LGPL shared build stays unmodified → simple license compliance; isolates native crashes from the agent. |
 | 5 | Encoder probe order h264_nvenc → h264_amf → h264_qsv → libx264 | Matches hardware-first requirement; libx264 ultrafast is the visible-warning fallback. |
 | 6 | Phone is the pairing server; laptop is client | Matches spec; phone holds the one-time token and shows QR. |

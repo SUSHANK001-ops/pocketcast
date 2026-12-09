@@ -18,6 +18,7 @@ fun LiveScreen(vm: StudioViewModel, modifier: Modifier = Modifier) {
     val thermal by vm.thermal.collectAsState()
     val mode by vm.mode.collectAsState()
     val linkUp by vm.linkUp.collectAsState()
+    val streaming by vm.streaming.collectAsState()
 
     Column(modifier.padding(16.dp)) {
         // Live preview surface — the TsVideoDecoder renders the laptop feed here.
@@ -51,6 +52,17 @@ fun LiveScreen(vm: StudioViewModel, modifier: Modifier = Modifier) {
             else "Studio: composites scenes, encodes once, fans out to all platforms.",
             fontSize = 12.sp,
         )
+
+        if (thermal.status == "severe" || thermal.status == "critical" || thermal.status == "emergency") {
+            Spacer(Modifier.height(8.dp))
+            Card { Text("⚠ Phone is hot (${thermal.status}). Lowered to Relay / reduced quality to protect the device.", Modifier.padding(12.dp), fontSize = 12.sp) }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { if (streaming) vm.stopStreaming() else vm.startStreaming() },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (streaming) "Stop streaming" else "Go live") }
     }
 }
 

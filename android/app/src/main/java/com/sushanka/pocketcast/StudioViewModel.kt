@@ -16,6 +16,9 @@ import com.sushanka.pocketcast.net.Pairing
 import com.sushanka.pocketcast.net.PairingPayload
 import com.sushanka.pocketcast.net.Scene
 import com.sushanka.pocketcast.net.protocolJson
+import com.sushanka.pocketcast.service.StreamingController
+import com.sushanka.pocketcast.service.StreamingService
+import com.sushanka.pocketcast.stream.ThermalGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -51,6 +54,30 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val destinations: StateFlow<List<Destination>> = _destinations
 
     private var controlServer: ControlServer? = null
+    private val thermalGuard = ThermalGuard(app)
+
+    private val _streaming = MutableStateFlow(false)
+    val streaming: StateFlow<Boolean> = _streaming
+
+    init {
+        thermalGuard.start { info, rec ->
+            _thermal.value = info
+            // Auto-protect: drop to RELAY when the guard recommends it.
+            if (rec.suggestRelay && _mode.value == StreamMode.STUDIO) _mode.value = StreamMode.RELAY
+        }
+    }
+
+    /** Start the RELAY (or STUDIO) pipeline via the foreground service. */
+    fun startStreaming() {
+        StreamingController.configure(_destinations.value, _mode.value, VIDEO_PORT)
+        StreamingService.start(getApplication())
+        _streaming.value = true
+    }
+
+    fun stopStreaming() {
+        StreamingService.stop(getApplication())
+        _streaming.value = false
+    }
 
     val shortCode: String get() = Pairing.shortCode(_token.value)
     fun qrContent(): String = _pairing.value?.let { Pairing.payloadJson(it) } ?: ""
@@ -120,6 +147,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         controlServer?.stop()
         mdns.unregister()
+        thermalGuard.stop()
         super.onCleared()
     }
 }
