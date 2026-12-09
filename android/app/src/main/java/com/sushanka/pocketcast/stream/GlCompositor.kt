@@ -5,6 +5,7 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
+import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
@@ -68,7 +69,7 @@ class GlCompositor(private val encoderSurface: Surface, val width: Int, val heig
         GLES20.glDisableVertexAttribArray(posLoc)
 
         // Scene layer quads (camera/color/text textures) are drawn here on top.
-        EGL14.eglPresentationTimeANDROID(eglDisplay, eglSurface, presentationTimeNs)
+        EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, presentationTimeNs)
         EGL14.eglSwapBuffers(eglDisplay, eglSurface)
     }
 
