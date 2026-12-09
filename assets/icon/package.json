@@ -1,0 +1,14 @@
+{
+  "name": "pocketcast-icons",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Rasterizes the master icon.svg to all app icon sizes.",
+  "scripts": {
+    "build": "node rasterize.mjs"
+  },
+  "dependencies": {
+    "png-to-ico": "^2.1.8",
+    "sharp": "^0.33.0"
+  }
+}

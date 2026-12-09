@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Monochrome variant: white on transparent, for tray + Android notification. -->
+  <rect x="0" y="0" width="1024" height="1024" fill="none"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="48" stroke-linejoin="round">
+    <rect x="368" y="248" width="288" height="528" rx="56" ry="56"/>
+  </g>
+  <path d="M470 430 L470 594 L612 512 Z" fill="#FFFFFF"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round">
+    <path d="M700 420 a120 120 0 0 1 0 184"/>
+    <path d="M760 372 a200 200 0 0 1 0 280"/>
+  </g>
+</svg>

@@ -9,6 +9,8 @@ node_modules/
 /desktop/dist/
 /desktop/.svelte-kit/
 *.tsbuildinfo
+/assets/icon/node_modules/
+/assets/icon/package-lock.json
 
 # Android / Gradle
 .gradle/

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Podcasts
@@ -46,6 +47,7 @@ fun App(vm: StudioViewModel) {
     MaterialTheme(colorScheme = darkColors) {
         var onboarded by rememberSaveable { mutableStateOf(false) }
         var tab by rememberSaveable { mutableStateOf(Tab.PAIR) }
+        var showAbout by rememberSaveable { mutableStateOf(false) }
 
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
@@ -65,6 +67,16 @@ fun App(vm: StudioViewModel) {
         }
 
         Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("PocketCast Studio") },
+                    actions = {
+                        IconButton(onClick = { showAbout = true }) {
+                            Icon(Icons.Filled.Info, contentDescription = "About")
+                        }
+                    },
+                )
+            },
             bottomBar = {
                 NavigationBar {
                     val icons = mapOf(
@@ -91,5 +103,6 @@ fun App(vm: StudioViewModel) {
                 Tab.PAIR -> PairingScreen(vm, Modifier.padding(padding).fillMaxSize())
             }
         }
+        if (showAbout) AboutDialog(onDismiss = { showAbout = false })
     }
 }
