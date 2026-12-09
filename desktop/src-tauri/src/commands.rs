@@ -10,7 +10,7 @@ use crate::settings::Settings;
 use crate::state::AppState;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::State;
+use tauri::{Emitter, State};
 
 #[tauri::command]
 pub fn get_settings(state: State<Arc<AppState>>) -> Settings {
@@ -63,13 +63,36 @@ pub fn discover_phones() -> Vec<DiscoveredPhone> {
 }
 
 #[tauri::command]
-pub async fn pair(state: State<'_, Arc<AppState>>, code: String) -> Result<(), String> {
+pub async fn pair(
+    app: tauri::AppHandle,
+    state: State<'_, Arc<AppState>>,
+    code: String,
+) -> Result<(), String> {
     let payload = PairingPayload::parse(&code).map_err(|e| e.to_string())?;
     let control = Arc::clone(&state.control);
     let app_version = env!("CARGO_PKG_VERSION").to_string();
+    let store: Arc<AppState> = (*state).clone();
     control
-        .connect(&payload, &app_version, |_msg| {
-            // Inbound control messages are handled by the control-loop subscriber.
+        .connect(&payload, &app_version, move |msg| {
+            // Incoming control messages from the phone: apply scene sync + re-emit to UI.
+            match &msg {
+                ControlMessage::SceneUpdate { scene, .. } => {
+                    if store.scenes.apply(scene.clone()) {
+                        let _ = app.emit("scene-sync", serde_json::json!({ "kind": "update" }));
+                    }
+                }
+                ControlMessage::SceneSwitch { scene_id, .. } => {
+                    store.scenes.switch(scene_id);
+                    let _ = app.emit("scene-sync", serde_json::json!({ "kind": "switch" }));
+                }
+                ControlMessage::SceneList { scenes, .. } => {
+                    for s in scenes {
+                        store.scenes.apply(s.clone());
+                    }
+                    let _ = app.emit("scene-sync", serde_json::json!({ "kind": "list" }));
+                }
+                _ => {}
+            }
         })
         .await
         .map_err(|e| e.to_string())?;

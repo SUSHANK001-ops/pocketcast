@@ -2,6 +2,7 @@ import "./styles.css";
 import { api, type CaptureSource, type EncoderInfo, type Settings, type MixerChannel } from "./api";
 import { renderSceneEditor } from "./scenes";
 import { aboutHtml } from "./about";
+import { listen } from "@tauri-apps/api/event";
 
 type Tab = "connect" | "sources" | "audio" | "quality" | "scenes" | "about";
 
@@ -180,3 +181,6 @@ async function toggleStream() {
 }
 
 boot();
+
+// Two-way scene sync: re-render the editor when the phone pushes a change.
+listen("scene-sync", () => { if (tab === "scenes") postRender(); });

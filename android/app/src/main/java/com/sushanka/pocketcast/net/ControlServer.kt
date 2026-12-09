@@ -29,6 +29,13 @@ class ControlServer(
     private var serverSocket: ServerSocket? = null
     private val scope = CoroutineScope(Dispatchers.IO + Job())
     @Volatile var authedClients = 0; private set
+    // Senders for each authed client, so the phone can push scene edits to the laptop.
+    private val senders = java.util.concurrent.CopyOnWriteArrayList<(String) -> Unit>()
+
+    /** Broadcast a message to every authenticated laptop (scene sync out). */
+    fun broadcast(message: String) {
+        senders.forEach { runCatching { it(message) } }
+    }
 
     fun start() {
         val ss = ServerSocket(port)
@@ -61,6 +68,8 @@ class ControlServer(
                     }
                     authed = true
                     authedClients++
+                    val sender: (String) -> Unit = { msg -> send(out, msg) }
+                    senders.add(sender)
                     send(out, Messages.welcome(randomSession(), videoPort, audioPort, serverVersion))
                     continue
                 }
@@ -71,6 +80,7 @@ class ControlServer(
                 onMessage(env) { reply -> send(out, reply) }
             }
             authedClients = (authedClients - 1).coerceAtLeast(0)
+            senders.clear() // best-effort: drop stale senders on any disconnect
         }
     }
 

@@ -116,8 +116,17 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Broadcast a locally-edited scene back to the laptop. (Hooked to control send in Phase 6.) */
-    fun editScene(scene: Scene) = scenes.localEdit(scene)
+    /** Broadcast a locally-edited scene back to the laptop (two-way sync). */
+    fun editScene(scene: Scene): Scene {
+        val stored = scenes.localEdit(scene)
+        controlServer?.broadcast(Messages.sceneUpdate(stored))
+        return stored
+    }
+
+    fun switchScene(sceneId: String) {
+        scenes.switch(sceneId)
+        controlServer?.broadcast(Messages.sceneSwitch(sceneId))
+    }
 
     fun setMode(m: StreamMode) { _mode.value = m }
 
