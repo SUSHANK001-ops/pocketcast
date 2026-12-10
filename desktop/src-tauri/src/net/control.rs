@@ -32,7 +32,7 @@ impl ControlClient {
         F: FnMut(ControlMessage) + Send + 'static,
     {
         let url = format!("ws://{}:{}/control", payload.ip, payload.ctrl);
-        let (ws, _resp) = connect_async(&url).await?;
+        let (ws, _resp) = tokio::time::timeout(std::time::Duration::from_secs(5), connect_async(&url)).await??;
         let (mut write, mut read) = ws.split();
 
         let hello = ControlMessage::Hello {
@@ -45,8 +45,9 @@ impl ControlClient {
         write.send(Message::Text(serde_json::to_string(&hello)?)).await?;
 
         // Wait for welcome or error.
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
         let ports = loop {
-            match read.next().await {
+            match tokio::time::timeout_at(deadline, read.next()).await? {
                 Some(Ok(Message::Text(txt))) => {
                     match serde_json::from_str::<ControlMessage>(&txt)? {
                         ControlMessage::Welcome { ports, .. } => break ports,

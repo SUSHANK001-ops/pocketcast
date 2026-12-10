@@ -33,11 +33,12 @@ fn nvenc_uses_low_latency_cbr() {
 }
 
 #[test]
-fn window_capture_uses_gfxcapture() {
+fn window_capture_uses_gdigrab() {
     let settings = Settings::default();
     let target = CaptureTarget { kind: "window".into(), handle: "12345".into() };
     let args = Sidecar::build_args(&settings, &enc("libx264", false), &target, "10.0.0.1", 7778);
-    assert!(args.join(" ").contains("gfxcapture=window=12345"));
+    assert!(args.windows(2).any(|w| w[0] == "-f" && w[1] == "gdigrab"));
+    assert!(args.windows(2).any(|w| w[0] == "-i" && w[1] == "hwnd=12345"));
 }
 
 #[test]

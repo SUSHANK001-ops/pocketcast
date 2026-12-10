@@ -41,10 +41,19 @@ impl Sidecar {
 
         let mut a: Vec<String> = vec!["-hide_banner".into(), "-loglevel".into(), "warning".into()];
 
-        // Input: GPU-resident capture via ddagrab (DXGI) for monitors.
-        // Windows use gfxcapture when available; fall back to ddagrab monitor.
-        a.extend(["-init_hw_device".into(), "d3d11va".into()]);
-        a.extend(["-filter_complex".into(), build_capture_filter(target, w, h, fps)]);
+        if target.kind == "monitor" {
+            a.extend([
+                "-f".into(), "lavfi".into(), "-i".into(),
+                format!("ddagrab=output_idx={}:framerate={fps}", target.handle),
+                "-vf".into(), format!("hwdownload,format=bgra,scale={w}:{h}"),
+            ]);
+        } else {
+            a.extend([
+                "-f".into(), "gdigrab".into(), "-framerate".into(), fps.to_string(),
+                "-i".into(), format!("hwnd={}", target.handle),
+                "-vf".into(), format!("scale={w}:{h}"),
+            ]);
+        }
 
         // Encoder-specific low-latency, CBR, no B-frames.
         a.extend(["-c:v".into(), encoder.name.clone()]);
@@ -67,12 +76,26 @@ impl Sidecar {
     ) -> anyhow::Result<()> {
         self.stop();
         let args = Self::build_args(settings, encoder, target, phone_ip, video_port);
-        let child = Command::new(&self.ffmpeg_path)
+        let mut child = Command::new(&self.ffmpeg_path)
             .args(&args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()?;
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        if let Some(status) = child.try_wait()? {
+            let output = child.wait_with_output()?;
+            let message = String::from_utf8_lossy(&output.stderr);
+            anyhow::bail!("FFmpeg exited ({status}). {}", message.trim());
+        }
+        if let Some(stderr) = child.stderr.take() {
+            std::thread::spawn(move || {
+                use std::io::BufRead;
+                for line in std::io::BufReader::new(stderr).lines().map_while(Result::ok) {
+                    tracing::warn!(%line, "FFmpeg");
+                }
+            });
+        }
         *self.child.lock().unwrap() = Some(child);
         tracing::info!(?args, "ffmpeg sidecar started");
         Ok(())
@@ -85,17 +108,6 @@ impl Sidecar {
             tracing::info!("ffmpeg sidecar stopped");
         }
     }
-}
-
-fn build_capture_filter(target: &CaptureTarget, w: u32, h: u32, fps: u32) -> String {
-    // ddagrab outputs on GPU; scale_d3d11 then download to NV12/yuv420p for the encoder.
-    let src = if target.kind == "monitor" {
-        format!("ddagrab=output_idx={}:framerate={fps}", target.handle)
-    } else {
-        // gfxcapture by window handle keeps a single window on the GPU.
-        format!("gfxcapture=window={}:framerate={fps}", target.handle)
-    };
-    format!("{src},scale_d3d11={w}:{h},hwdownload,format=nv12")
 }
 
 fn encoder_tuning(encoder: &str, bitrate: &str, gop: u32) -> Vec<String> {
@@ -113,6 +125,7 @@ fn encoder_tuning(encoder: &str, bitrate: &str, gop: u32) -> Vec<String> {
     match encoder {
         "h264_nvenc" => common(&["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-zerolatency", "1"]),
         "h264_amf" => common(&["-usage", "lowlatency", "-rc", "cbr", "-quality", "speed"]),
+        "h264_mf" => common(&[]),
         "h264_qsv" => common(&["-preset", "veryfast", "-low_power", "1"]),
         _ => common(&["-preset", "ultrafast", "-tune", "zerolatency"]),
     }

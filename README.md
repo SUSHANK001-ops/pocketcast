@@ -28,6 +28,22 @@ All the streaming load lives on the phone. Scenes edit and sync both ways within
 
 See [`PROGRESS.md`](PROGRESS.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
+## Install on Android
+
+Download the APK from a release or from the latest successful Android workflow
+under the `pocketcast-android` artifact. Extract the artifact ZIP before opening
+the APK on your phone.
+
+- `PocketCast-Android.apk` is the release build signed with the maintainer?s key.
+- `PocketCast-Android-Preview.apk` is a separately installable debug build used
+  when release signing credentials are unavailable. Hosted runners can generate
+  different debug keys, so a preview update may require uninstalling the old
+  preview first. Uninstalling deletes its local settings.
+
+Android may ask you to allow installation from the app that opened the APK.
+Managed devices can block sideloading. Install the APK only from a GitHub build
+you trust.
+
 ## Build
 
 - Desktop: `cd desktop && npm install && npm run tauri build` (needs Rust + the Tauri CLI).

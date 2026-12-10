@@ -4,7 +4,7 @@
 use serde::Serialize;
 use std::process::Command;
 
-pub const ENCODER_ORDER: [&str; 3] = ["h264_nvenc", "h264_amf", "h264_qsv"];
+pub const ENCODER_ORDER: [&str; 4] = ["h264_nvenc", "h264_amf", "h264_qsv", "h264_mf"];
 pub const FALLBACK: &str = "libx264";
 
 #[derive(Debug, Clone, Serialize)]
@@ -48,28 +48,31 @@ fn test_encoder(ffmpeg: &str, encoder: &str) -> bool {
 }
 
 /// Pick the best working encoder. `forced` overrides probing when usable.
-pub fn detect(ffmpeg: &str, forced: Option<&str>) -> EncoderInfo {
+pub fn detect(ffmpeg: &str, forced: Option<&str>) -> anyhow::Result<EncoderInfo> {
     let listed = listed_encoders(ffmpeg);
 
     if let Some(f) = forced {
         if listed.iter().any(|e| e == f) && test_encoder(ffmpeg, f) {
-            return EncoderInfo {
+            return Ok(EncoderInfo {
                 name: f.to_string(),
                 hardware: f != FALLBACK,
                 fallback_warning: f == FALLBACK,
-            };
+            });
         }
     }
 
     for enc in ENCODER_ORDER {
         if listed.iter().any(|e| e == enc) && test_encoder(ffmpeg, enc) {
-            return EncoderInfo { name: enc.to_string(), hardware: true, fallback_warning: false };
+            return EncoderInfo { name: enc.to_string(), hardware: true, fallback_warning: false });
         }
     }
 
-    EncoderInfo {
-        name: FALLBACK.to_string(),
-        hardware: false,
-        fallback_warning: true,
+    if listed.iter().any(|e| e == FALLBACK) && test_encoder(ffmpeg, FALLBACK) {
+        return Ok(EncoderInfo {
+            name: FALLBACK.to_string(),
+            hardware: false,
+            fallback_warning: true,
+        });
     }
+    anyhow::bail!("FFmpeg could not initialize an H.264 encoder")
 }

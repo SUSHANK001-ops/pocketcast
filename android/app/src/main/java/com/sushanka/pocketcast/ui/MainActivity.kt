@@ -40,10 +40,11 @@ private enum class Tab(val label: String) {
 @Composable
 fun App(vm: StudioViewModel) {
     val darkColors = darkColorScheme(
-        primary = Color(0xFF7C4DFF),
-        secondary = Color(0xFF4B0082),
-        background = Color(0xFF16121F),
-        surface = Color(0xFF211A30),
+        onPrimary = Color(0xFF112820),
+        primary = Color(0xFF9DE3CC),
+        secondary = Color(0xFFACCAC0),
+        background = Color(0xFF111518),
+        surface = Color(0xFF191F23),
     )
     MaterialTheme(colorScheme = darkColors) {
         var onboarded by rememberSaveable { mutableStateOf(false) }

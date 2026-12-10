@@ -50,11 +50,11 @@ pub fn set_channel_volume(state: State<Arc<AppState>>, id: String, volume: f32, 
 }
 
 #[tauri::command]
-pub fn detect_encoder(state: State<Arc<AppState>>) -> EncoderInfo {
+pub fn detect_encoder(state: State<Arc<AppState>>) -> Result<EncoderInfo, String> {
     let forced = state.settings.lock().unwrap().encoder.clone();
-    let info = detect(&state.ffmpeg_path, forced.as_deref());
+    let info = detect(&state.ffmpeg_path, forced.as_deref()).map_err(|error| error.to_string())?;
     *state.encoder.lock().unwrap() = Some(info.clone());
-    info
+    Ok(info)
 }
 
 #[tauri::command]
@@ -102,6 +102,9 @@ pub async fn pair(
 
 #[tauri::command]
 pub async fn start_stream(state: State<'_, Arc<AppState>>, source: CaptureSource) -> Result<(), String> {
+    if !state.control.is_connected().await {
+        return Err("Connection to the phone was lost. Pair again before starting capture.".into());
+    }
     let payload = state
         .pairing
         .lock()
@@ -112,7 +115,7 @@ pub async fn start_stream(state: State<'_, Arc<AppState>>, source: CaptureSource
     let encoder = {
         let mut lock = state.encoder.lock().unwrap();
         if lock.is_none() {
-            *lock = Some(detect(&state.ffmpeg_path, settings.encoder.as_deref()));
+            *lock = Some(detect(&state.ffmpeg_path, settings.encoder.as_deref()).map_err(|error| error.to_string())?);
         }
         lock.clone().unwrap()
     };
@@ -120,10 +123,6 @@ pub async fn start_stream(state: State<'_, Arc<AppState>>, source: CaptureSource
     state
         .sidecar
         .start(&settings, &encoder, &target, &payload.ip, payload.video)
-        .map_err(|e| e.to_string())?;
-    state
-        .audio
-        .start(&payload.ip, payload.audio)
         .map_err(|e| e.to_string())?;
     *state.streaming.lock().unwrap() = true;
     Ok(())

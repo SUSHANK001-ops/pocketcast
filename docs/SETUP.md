@@ -40,12 +40,10 @@ keytool -genkey -v -keystore release.keystore -alias pocketcast -keyalg RSA -key
 ```
 
 ## Pairing & connection
-1. Open the Android app → **Pair** tab. It shows a QR + 6-digit code and starts the pairing server.
-2. **USB:** enable **USB tethering** on the phone, plug into the laptop. The laptop reaches the phone at the tether gateway IP automatically. No adb needed.
-   **Wi-Fi:** keep both on the same LAN.
-3. On the desktop app → **Connect**: scan/paste the code, or click **Auto-discover** (mDNS).
-4. Pick a capture source (**Sources**), set quality (**Quality**), then **Start streaming**.
-5. On the phone, add destinations (**Destinations**) and tap **Go live**. Start in **Relay** mode for the lowest phone load.
+1. Put your Android phone and Windows PC on the same local network.
+2. On Android, open **Pair**, tap **Share pairing details**, and transfer the text to your PC.
+3. In Windows, open **Connect**, paste the full text, and select **Pair phone**.
+4. Select a Windows capture source. On Android, configure an enabled destination and tap **Go live**. Then select **Start capture** on Windows.
 
 ## What to test first
 - USB-tethering link end to end (lowest latency, no Wi-Fi congestion).

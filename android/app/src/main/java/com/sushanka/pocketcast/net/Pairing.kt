@@ -30,7 +30,13 @@ object Pairing {
     /** Prefer a USB-tether / Wi-Fi IPv4 address; USB tether interfaces are checked first. */
     fun localIpv4(): String? {
         val ifaces = runCatching { NetworkInterface.getNetworkInterfaces().toList() }.getOrNull() ?: return null
-        val ordered = ifaces.sortedByDescending { it.name.startsWith("rndis") || it.name.startsWith("usb") }
+        val ordered = ifaces.sortedBy {
+            when {
+                it.name.startsWith("rndis") || it.name.startsWith("usb") -> 0
+                it.name.startsWith("wlan") || it.name.startsWith("eth") -> 1
+                else -> 2
+            }
+        }
         for (nif in ordered) {
             if (!nif.isUp || nif.isLoopback) continue
             for (addr in nif.inetAddresses) {

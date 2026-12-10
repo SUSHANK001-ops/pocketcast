@@ -17,6 +17,14 @@ use tauri::Manager;
 /// Resolve the bundled FFmpeg sidecar path. Tauri names external bins with the
 /// target triple suffix; we try the plain name too for dev runs.
 fn ffmpeg_path(app: &tauri::AppHandle) -> String {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let bundled = dir.join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" });
+            if bundled.is_file() {
+                return bundled.to_string_lossy().into_owned();
+            }
+        }
+    }
     if let Ok(dir) = app.path().resource_dir() {
         for name in ["ffmpeg.exe", "ffmpeg"] {
             let p = dir.join(name);

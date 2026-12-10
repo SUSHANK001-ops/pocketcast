@@ -26,7 +26,7 @@
       "tooltip": "PocketCast Studio"
     },
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
@@ -40,7 +40,7 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "resources": ["binaries/*.dll"],
+    "resources": { "binaries/*.dll": "" },
     "externalBin": ["binaries/ffmpeg"],
     "copyright": "Copyright (c) 2026 Sushanka",
     "category": "Utility",
