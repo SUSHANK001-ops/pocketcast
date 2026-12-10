@@ -63,7 +63,7 @@ pub fn detect(ffmpeg: &str, forced: Option<&str>) -> anyhow::Result<EncoderInfo>
 
     for enc in ENCODER_ORDER {
         if listed.iter().any(|e| e == enc) && test_encoder(ffmpeg, enc) {
-            return EncoderInfo { name: enc.to_string(), hardware: true, fallback_warning: false });
+            return Ok(EncoderInfo { name: enc.to_string(), hardware: true, fallback_warning: false });
         }
     }
 
