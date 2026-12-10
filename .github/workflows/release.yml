@@ -45,22 +45,19 @@ jobs:
       - name: Build
         working-directory: desktop
         run: cargo tauri build
-      - name: Checksums
+      - name: Stage MSI and checksum
         shell: pwsh
         run: |
-          Get-ChildItem desktop/src-tauri/target/release/bundle -Recurse -Include *.exe,*.msi | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)" | Out-File -Append -Encoding ascii SHA256SUMS.txt
-          }
+          $msi = @(Get-ChildItem desktop/src-tauri/target/release/bundle/msi -Filter *.msi)
+          if ($msi.Count -ne 1) { throw "Expected one MSI installer" }
+          Copy-Item $msi[0].FullName PocketCast-Windows-x64.msi
+          "$((Get-FileHash PocketCast-Windows-x64.msi -Algorithm SHA256).Hash)  PocketCast-Windows-x64.msi" | Set-Content -Encoding ascii SHA256SUMS-windows.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            desktop/src-tauri/target/release/bundle/**/*.exe
-            desktop/src-tauri/target/release/bundle/**/*.msi
-            SHA256SUMS.txt
-          body: |
-            PocketCast Studio release. Desktop installer (NSIS + MSI, per-user, no admin).
-            If no signing secret was set, the Windows build is UNSIGNED — SmartScreen may warn
-            until reputation builds. See docs/ANTIVIRUS.md.
+            PocketCast-Windows-x64.msi
+            SHA256SUMS-windows.txt
+          fail_on_unmatched_files: true
 
   android:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -83,15 +80,14 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p downloads
-          if [ -n "$SIGNING_KEY" ]; then
-            printf '%s' "$SIGNING_KEY" | base64 -d > "$ANDROID_KEYSTORE_PATH"
-            bash ./gradlew assembleRelease bundleRelease
-            cp app/build/outputs/apk/release/app-release.apk downloads/PocketCast-Android.apk
-            cp app/build/outputs/bundle/release/app-release.aab downloads/PocketCast-Android.aab
-          else
-            bash ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk downloads/PocketCast-Android-Preview.apk
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Configure the Android release signing secrets before publishing the APK."
+            exit 1
           fi
+          printf '%s' "$SIGNING_KEY" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          bash ./gradlew assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk downloads/PocketCast-Android.apk
+          cp app/build/outputs/bundle/release/app-release.aab downloads/PocketCast-Android.aab
           cd downloads
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs ./*.apk
           sha256sum * > SHA256SUMS-android.txt
